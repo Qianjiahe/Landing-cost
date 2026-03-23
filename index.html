@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>进口成本计算器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a56db, #0e9f6e);
+      color: white;
+      padding: 18px 16px 14px;
+      text-align: center;
+    }
+    header h1 { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+    header p { font-size: 12px; opacity: 0.85; margin-top: 4px; }
+
+    .container { padding: 16px; max-width: 480px; margin: 0 auto; }
+
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #4a5568;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      color: #4a5568;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    .field-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .field-row input, .field-row select {
+      flex: 1;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 15px;
+      color: #1a202c;
+      background: #f7fafc;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #1a56db;
+      background: white;
+    }
+    .unit {
+      font-size: 13px;
+      color: #718096;
+      white-space: nowrap;
+      min-width: 36px;
+    }
+
+    .tax-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-calc {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #1a56db, #0e9f6e);
+      color: white;
+      font-size: 17px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(26,86,219,0.3);
+    }
+    .btn-calc:active { opacity: 0.85; transform: scale(0.99); }
+
+    .result-card {
+      background: white;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+      display: none;
+    }
+    .result-card.show { display: block; }
+
+    .result-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #4a5568;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f4f8;
+      font-size: 14px;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-label { color: #4a5568; }
+    .result-value { font-weight: 600; color: #1a202c; }
+    .result-value.tax { color: #e53e3e; }
+    .result-value.total {
+      color: #1a56db;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .highlight-row {
+      background: linear-gradient(135deg, #ebf4ff, #e6fffa);
+      border-radius: 10px;
+      padding: 12px 14px !important;
+      margin-top: 10px;
+      border-bottom: none !important;
+    }
+    .highlight-row .result-label {
+      font-weight: 700;
+      color: #2d3748;
+      font-size: 15px;
+    }
+
+    .per-unit-card {
+      background: linear-gradient(135deg, #1a56db, #0e9f6e);
+      border-radius: 14px;
+      padding: 16px;
+      color: white;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .per-unit-card .label { font-size: 13px; opacity: 0.85; margin-bottom: 6px; }
+    .per-unit-card .value { font-size: 32px; font-weight: 800; }
+    .per-unit-card .sub { font-size: 12px; opacity: 0.75; margin-top: 4px; }
+    .per-unit-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .per-unit-mini {
+      background: rgba(255,255,255,0.15);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .per-unit-mini .mini-label { font-size: 11px; opacity: 0.8; }
+    .per-unit-mini .mini-value { font-size: 18px; font-weight: 700; margin-top: 2px; }
+
+    .note {
+      font-size: 11px;
+      color: #a0aec0;
+      text-align: center;
+      padding: 0 16px 20px;
+      line-height: 1.6;
+    }
+
+    .tag {
+      display: inline-block;
+      background: #ebf8ff;
+      color: #2b6cb0;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 20px;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🚢 进口成本计算器</h1>
+  <p>展会直采 · 快速估算</p>
+</header>
+
+<div class="container">
+
+  <!-- 货物基本信息 -->
+  <div class="card">
+    <div class="card-title">📦 货物信息</div>
+
+    <div class="field">
+      <label>CIF 单价</label>
+      <div class="field-row">
+        <input type="number" id="cifPrice" placeholder="如：100" inputmode="decimal" />
+        <select id="currency" style="max-width:90px">
+          <option value="JPY">JPY 日元</option>
+          <option value="EUR">EUR 欧元</option>
+          <option value="USD">USD 美元</option>
+          <option value="CNY">CNY 人民币</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>汇率（1外币 = ? 人民币）</label>
+      <div class="field-row">
+        <input type="number" id="rate" placeholder="如：0.047（日元）" inputmode="decimal" step="0.0001" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>规格</label>
+      <div class="field-row">
+        <input type="number" id="pcsPerBox" placeholder="包/箱，如：50" inputmode="numeric" />
+        <span class="unit">包/箱</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>外箱毛重</label>
+      <div class="field-row">
+        <input type="number" id="boxWeight" placeholder="如：3" inputmode="decimal" />
+        <span class="unit">kg/箱</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>订货数量</label>
+      <div class="field-row">
+        <input type="number" id="boxes" placeholder="如：1000" inputmode="numeric" />
+        <span class="unit">箱</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 税率 -->
+  <div class="card">
+    <div class="card-title">🧾 税率设置</div>
+    <div class="tax-grid">
+      <div class="field">
+        <label>关税税率</label>
+        <div class="field-row">
+          <input type="number" id="tariff" value="20" inputmode="decimal" />
+          <span class="unit">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>增值税税率</label>
+        <div class="field-row">
+          <input type="number" id="vat" value="13" inputmode="decimal" />
+          <span class="unit">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>消费税税率</label>
+        <div class="field-row">
+          <input type="number" id="excise" value="0" inputmode="decimal" />
+          <span class="unit">%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 其他费用 -->
+  <div class="card">
+    <div class="card-title">🏭 其他费用（人民币）</div>
+
+    <div class="field">
+      <label>清关总费用</label>
+      <div class="field-row">
+        <input type="number" id="customsFee" placeholder="如：12000" inputmode="decimal" />
+        <span class="unit">元</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>仓内卸货费</label>
+      <div class="field-row">
+        <input type="number" id="unloadFee" placeholder="如：0.45" inputmode="decimal" step="0.01" />
+        <span class="unit">元/箱</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>仓间调拨费</label>
+      <div class="field-row">
+        <input type="number" id="transferFee" placeholder="如：0.37" inputmode="decimal" step="0.01" />
+        <span class="unit">元/kg</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>其他费用（可选）</label>
+      <div class="field-row">
+        <input type="number" id="otherFee" placeholder="0" inputmode="decimal" />
+        <span class="unit">元</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-calc" onclick="calculate()">🧮 立即计算</button>
+
+  <!-- 单包成本 -->
+  <div class="per-unit-card" id="perUnitCard" style="display:none">
+    <div class="label">单包落地成本</div>
+    <div class="value" id="perPcs">—</div>
+    <div class="sub">（含货值+税费+全部杂费）</div>
+    <div class="per-unit-grid">
+      <div class="per-unit-mini">
+        <div class="mini-label">单箱成本</div>
+        <div class="mini-value" id="perBox">—</div>
+      </div>
+      <div class="per-unit-mini">
+        <div class="mini-label">单kg成本</div>
+        <div class="mini-value" id="perKg">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 明细 -->
+  <div class="result-card" id="resultCard">
+    <div class="result-title">📋 费用明细</div>
+
+    <div class="result-row">
+      <span class="result-label">总包数</span>
+      <span class="result-value" id="r-pcs">—</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">总重量</span>
+      <span class="result-value" id="r-weight">—</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">货值（CIF，人民币）</span>
+      <span class="result-value" id="r-cif">—</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">关税 <span class="tag" id="r-tariff-rate">20%</span></span>
+      <span class="result-value tax" id="r-tariff">—</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">增值税 <span class="tag" id="r-vat-rate">13%</span></span>
+      <span class="result-value tax" id="r-vat">—</span>
+    </div>
+    <div class="result-row" id="row-excise" style="display:none">
+      <span class="result-label">消费税</span>
+      <span class="result-value tax" id="r-excise">—</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">清关费用</span>
+      <span class="result-value" id="r-customs">—</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">仓内卸货费</span>
+      <span class="result-value" id="r-unload">—</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">仓间调拨费</span>
+      <span class="result-value" id="r-transfer">—</span>
+    </div>
+    <div class="result-row" id="row-other" style="display:none">
+      <span class="result-label">其他费用</span>
+      <span class="result-value" id="r-other">—</span>
+    </div>
+
+    <div class="result-row highlight-row">
+      <span class="result-label">💰 总成本</span>
+      <span class="result-value total" id="r-total">—</span>
+    </div>
+  </div>
+
+  <p class="note">
+    ⚠️ 本工具仅供快速估算，增值税进项可抵扣。<br>
+    正式报关以海关裁定为准。
+  </p>
+
+</div>
+
+<script>
+  // 预设汇率
+  const defaultRates = { JPY: 0.047, EUR: 7.8, USD: 7.2, CNY: 1 };
+  document.getElementById('currency').addEventListener('change', function() {
+    document.getElementById('rate').value = defaultRates[this.value] || '';
+  });
+  // 默认填入日元汇率
+  document.getElementById('rate').value = 0.047;
+
+  function fmt(n) {
+    return '¥' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function calculate() {
+    const cifPrice   = parseFloat(document.getElementById('cifPrice').value) || 0;
+    const rate       = parseFloat(document.getElementById('rate').value) || 0;
+    const pcsPerBox  = parseFloat(document.getElementById('pcsPerBox').value) || 0;
+    const boxWeight  = parseFloat(document.getElementById('boxWeight').value) || 0;
+    const boxes      = parseFloat(document.getElementById('boxes').value) || 0;
+    const tariffRate = parseFloat(document.getElementById('tariff').value) / 100 || 0;
+    const vatRate    = parseFloat(document.getElementById('vat').value) / 100 || 0;
+    const exciseRate = parseFloat(document.getElementById('excise').value) / 100 || 0;
+    const customsFee = parseFloat(document.getElementById('customsFee').value) || 0;
+    const unloadFee  = parseFloat(document.getElementById('unloadFee').value) || 0;
+    const transferFee= parseFloat(document.getElementById('transferFee').value) || 0;
+    const otherFee   = parseFloat(document.getElementById('otherFee').value) || 0;
+
+    if (!cifPrice || !rate || !pcsPerBox || !boxes) {
+      alert('请填写CIF单价、汇率、规格和订货量');
+      return;
+    }
+
+    const totalPcs    = boxes * pcsPerBox;
+    const totalWeight = boxes * boxWeight;
+
+    // 货值
+    const cifCny = cifPrice * totalPcs * rate;
+
+    // 税费
+    const tariff  = cifCny * tariffRate;
+    const excise  = cifCny * exciseRate;
+    const vat     = (cifCny + tariff + excise) * vatRate;
+
+    // 杂费
+    const unload   = boxes * unloadFee;
+    const transfer = totalWeight * transferFee;
+
+    // 合计
+    const total = cifCny + tariff + vat + excise + customsFee + unload + transfer + otherFee;
+
+    // 单位成本
+    const perPcs = total / totalPcs;
+    const perBox = total / boxes;
+    const perKg  = total / totalWeight;
+
+    // 填入结果
+    document.getElementById('r-pcs').textContent = totalPcs.toLocaleString() + ' 包';
+    document.getElementById('r-weight').textContent = totalWeight.toLocaleString() + ' kg';
+    document.getElementById('r-cif').textContent = fmt(cifCny);
+    document.getElementById('r-tariff').textContent = fmt(tariff);
+    document.getElementById('r-tariff-rate').textContent = (tariffRate*100).toFixed(0) + '%';
+    document.getElementById('r-vat').textContent = fmt(vat);
+    document.getElementById('r-vat-rate').textContent = (vatRate*100).toFixed(0) + '%';
+    document.getElementById('r-customs').textContent = fmt(customsFee);
+    document.getElementById('r-unload').textContent = fmt(unload);
+    document.getElementById('r-transfer').textContent = fmt(transfer);
+    document.getElementById('r-total').textContent = fmt(total);
+
+    if (exciseRate > 0) {
+      document.getElementById('r-excise').textContent = fmt(excise);
+      document.getElementById('row-excise').style.display = 'flex';
+    }
+    if (otherFee > 0) {
+      document.getElementById('r-other').textContent = fmt(otherFee);
+      document.getElementById('row-other').style.display = 'flex';
+    }
+
+    document.getElementById('perPcs').textContent = fmt(perPcs);
+    document.getElementById('perBox').textContent = fmt(perBox);
+    document.getElementById('perKg').textContent = fmt(perKg);
+
+    document.getElementById('perUnitCard').style.display = 'block';
+    document.getElementById('resultCard').classList.add('show');
+    document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+</script>
+
+</body>
+</html>
